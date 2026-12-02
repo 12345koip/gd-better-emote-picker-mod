@@ -125,7 +125,7 @@ class $modify(EmotePickerPopup) {
 
         //retexture close button
         const auto cache = CCSpriteFrameCache::sharedSpriteFrameCache();
-        if (auto frame = cache->spriteFrameByName("GJ_closeBtn_001.png")) {
+        if (const auto frame = cache->spriteFrameByName("GJ_closeBtn_001.png")) {
             this->m_closeSprite->setDisplayFrame(frame);
             this->m_closeSprite->setScale(0.7f);
         }
@@ -260,8 +260,8 @@ class $modify(EmotePickerPopup) {
         endSection(currentYPos, col, numPlacedInSection); //end of last vanilla section.
 
 
-        //place all custom emotes too
-        if (!isSearching && Loader::get()->isModLoaded("kx_.custom-emotes-api")) {
+        //place all custom emotes too (when not searching)
+        if (!isSearching && customEmotesAPIIsLoaded) {
             for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
                 const auto& allDefs = container->GetAllCustomEmoteDefs();
                 if (allDefs.empty()) continue;
@@ -279,7 +279,9 @@ class $modify(EmotePickerPopup) {
                 numPlacedInSection = 0;
                 col = 0;
 
-                for (auto* def: allDefs) {
+                for (const auto* def: allDefs) {
+                    if (!def->IsEnabled()) continue;
+
                     auto* cell = this->m_scrollContentMenu->getChildByTag(def->GetAbsoluteParticleIndex());
                     if (!cell) continue;
 
