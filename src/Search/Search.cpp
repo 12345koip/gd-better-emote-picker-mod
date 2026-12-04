@@ -6,7 +6,7 @@
 using namespace geode::prelude;
 using namespace BetterEmotePicker;
 
-std::vector<int> Search::GetMatchingEmoteIndicesForSearchQuery(const std::string_view searchQuery) {
+std::vector<int> Search::GetEmotesMatchingSearch(const std::string_view searchQuery) {
     if (searchQuery.empty()) return {}; //no point populating it if it's not going to be used.
     std::vector<int> out {};
 

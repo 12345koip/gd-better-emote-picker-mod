@@ -3,5 +3,5 @@
 #include <Geode/Geode.hpp>
 
 namespace BetterEmotePicker::Search {
-    std::vector<int> GetMatchingEmoteIndicesForSearchQuery(const std::string_view searchQuery);
+    std::vector<int> GetEmotesMatchingSearch(const std::string_view searchQuery);
 }

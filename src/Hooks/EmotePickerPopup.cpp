@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EmotePickerPopup.hpp>
 #include <kx_.custom-emotes-api/ExtendedCompatability.hpp>
+#include <ranges>
 #include "../Search/Search.hpp"
 
 using namespace geode::prelude;
@@ -16,31 +17,55 @@ static constexpr std::array<const char*, 8> kHeaderNames {
     "Boomlings"
 };
 
+constexpr float kStartingYPos = -4.0f;
+constexpr float kCellXGap = 26.0f;
+constexpr float kNewlineYGap = 12.0f;
+constexpr float kNewSectionYGap = 26.0f;
 
-static void placeEmoteCell(CCNode* node, float& y, int& col, int& placedInSection, const int maxCol) {
-    if (col >= maxCol) { //max columns, make new line
-        y -= 26.0f;
-        col = 0;
+
+struct EmotePlacementInfo {
+    float currentYPos = kStartingYPos;
+    int col = 0;
+    int numPlacedInSection = 0;
+    uint32_t totalPlaced = 0;
+    uint32_t sectionIndex = 1; //skip recents label (placed separately)
+    int maxCols;
+    bool handleCustomEmotes;
+};
+
+
+
+
+
+
+static void placeEmoteCell(CCNode* cell, EmotePlacementInfo& info) {
+    if (info.col >= info.maxCols) {
+        info.currentYPos -= kCellXGap;
+        info.col = 0;
     }
 
-    node->setVisible(true);
-    node->setPosition({21.0f + (26.0f * col), y - 13.0f});
+    cell->setVisible(true);
+    cell->setPosition({21.0f + (kCellXGap * info.col), info.currentYPos - (kCellXGap / 2)});
 
-    ++col;
-    ++placedInSection;
+    info.col++;
+    info.numPlacedInSection++;
 }
 
-static void endSection(float& y, const int col, const int numPlacedInSection) {
-    if (numPlacedInSection == 0) return;
+static void endEmoteSection(EmotePlacementInfo& info) {
+    if (info.numPlacedInSection > 0) {
+        if (info.col > 0)
+            info.currentYPos -= (kNewlineYGap + 26.0f);
+        else
+            info.currentYPos -= kNewlineYGap;
+    }
 
-    //newline
-    if (col > 0) // + one emoji row if any got placed
-        y -= 38.0f;
-    else
-        y -= 12.0f;
+    info.col = 0;
+    info.numPlacedInSection = 0;
 }
 
-class $modify(EmotePickerPopup) {
+
+
+class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
     struct Fields {
         std::string searchQuery;
         geode::Label* noSearchResultsLabel = nullptr;
@@ -153,149 +178,67 @@ class $modify(EmotePickerPopup) {
     }
 
 
-
-    //a lot of this code might look funky. lost of those parts are a (possibly slightly modified)
-    //reimplementation of what's in the binary (not my fault).
-    //the rest of it is probably just me writing funky code late at night. thanks :3
     void layoutEmoteGrid() {
-        const bool customEmotesAPIIsLoaded = Loader::get()->isModLoaded("kx_.custom-emotes-api");
-
-        float currentYPos = -4.0f;
-        int col = 0;
-        int numPlacedInSection = 0;
-        uint8_t totalPlaced = 0;
-        uint8_t sectionIndex = 1; //skip recents label (placed separately)
-        const int maxCols = std::max(3, static_cast<int>((this->m_windowWidth - 8.0f) / 26.0f));
-
-        //there is one call per popup to this function before the modifications are applied, being from
-        //the original init. so... if no headers exist, we can just ignore it bc we'll just call
-        //this right after, still before the user sees it.
-        geode::Label* recentsLabel = this->m_fields->vanillaSectionTitles[0];
+        //there is one call from original init to this function before the custom stuff is set up.
+        auto* recentsLabel = this->m_fields->vanillaSectionTitles[0];
         if (!recentsLabel) return;
 
+        const bool isSearching = !this->m_fields->searchQuery.empty();
 
-        const auto& searchQuery = this->m_fields->searchQuery;
-        const bool isSearching = !searchQuery.empty();
-        const auto matchingIndices = BetterEmotePicker::Search::GetMatchingEmoteIndicesForSearchQuery(searchQuery);
+        EmotePlacementInfo info {};
+        info.maxCols = std::max(3u, static_cast<uint32_t>((this->m_windowWidth - 8.0f) / kNewSectionYGap));
+        info.handleCustomEmotes = Loader::get()->isModLoaded("kx_.custom-emotes-api");
 
-        for (auto* header: this->m_fields->vanillaSectionTitles) //when searching all emotes are just bundled together
-            header->setVisible(!isSearching);
 
-        if (isSearching || this->m_recentEmoteButtons.empty()) { //recents are also hidden during search.
-            recentsLabel->setVisible(false);
-            for (auto* cell: this->m_recentEmoteButtons)
+
+        //hide all existing cells.
+        for (int i = 0; i < EmoteSprite::defCount(); ++i) { //vanilla
+            if (auto* cell = this->m_scrollContentMenu->getChildByTag(i))
                 cell->setVisible(false);
-        } else {
-            //place header + cells
-            recentsLabel->setVisible(true);
-            recentsLabel->setPosition({10.0f, currentYPos - 5.0f});
-            currentYPos -= 10.0f;
-
-            for (auto* cell: this->m_recentEmoteButtons) {
-                placeEmoteCell(cell, currentYPos, col, numPlacedInSection, maxCols);
-                ++totalPlaced;
-            }
-
-            currentYPos -= 38.0f;
-            col = 0;
-            numPlacedInSection = 0;
         }
 
-        //now we place the ones which match the query.
-        for (int i = 0; i < EmoteSprite::defCount(); ++i) {
-            auto def = EmoteSprite::defAtIndex(i);
-            if (def->m_isAlias) continue;
-
-            if (!def->m_name && !isSearching) { //a section terminator
-                endSection(currentYPos, col, numPlacedInSection);
-                col = 0;
-                numPlacedInSection = 0;
-
-                //place the header for the next section
-                auto* currentHeader = this->m_fields->vanillaSectionTitles[sectionIndex++];
-                currentHeader->setVisible(true);
-                currentHeader->setPosition({10.0f, currentYPos - 5.0f});
-                currentYPos -= 10.0f;
-
-                continue;
-            }
-
-            //thank goodness robtop tagged them by index and not by something else stupid.
-            auto* cell = this->m_scrollContentMenu->getChildByTag(i);
-            if (!cell) continue;
-
-            const std::string_view name = def->m_name;
-            if (isSearching && std::ranges::find(matchingIndices, def->m_particleIndex) == matchingIndices.end() && name.find(searchQuery) == std::string::npos) {
-                cell->setVisible(false);
-                continue;
-            }
-
-            placeEmoteCell(cell, currentYPos, col, numPlacedInSection, maxCols);
-            ++totalPlaced;
-        }
-
-        //place matching custom emotes.
-        if (isSearching && customEmotesAPIIsLoaded) {
-            for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
-                if (!container->IsEnabled()) continue;
-
-                for (const auto* def: container->GetAllCustomEmoteDefs()) {
-                    if (!def->IsEnabled()) continue;
-
-                    const std::string_view name = def->GetEmoteDef()->m_name;
-                    auto* cell = this->m_scrollContentMenu->getChildByTag(def->GetAbsoluteParticleIndex());
-                    log::debug("checking emote {} against search query {}", name, searchQuery);
-
-                    if (name.find(searchQuery) != std::string::npos && cell) {
-                        placeEmoteCell(cell, currentYPos, col, numPlacedInSection, maxCols);
-                        ++totalPlaced;
-                    } else if (cell)
-                        cell->setVisible(false);
-                }
+        if (info.handleCustomEmotes) { //custom
+            for (auto* child: this->m_scrollContentMenu->getChildrenExt()) {
+                if (child->getTag() < CustomEmotes::ExtendedCompatability::GetInitialContainerBaseIndex()) continue;
+                child->setVisible(false);
             }
         }
 
 
 
-        endSection(currentYPos, col, numPlacedInSection); //end of last vanilla section.
+
+        //hide headers in search
+        for (auto* vanillaTitle: this->m_fields->vanillaSectionTitles)
+            vanillaTitle->setVisible(!isSearching);
+        for (auto* customTitle: this->m_fields->customSectionTitles | std::views::values)
+            customTitle->setVisible(!isSearching);
 
 
-        //place all custom emotes too (when not searching)
-        if (!isSearching && customEmotesAPIIsLoaded) {
-            for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
-                const auto& allDefs = container->GetAllCustomEmoteDefs();
-                if (allDefs.empty()) continue;
+        //recent emotes.
+        const bool showRecents = !isSearching && !this->m_recentEmoteButtons.empty();
+        recentsLabel->setVisible(showRecents);
 
-                auto* header = this->m_fields->customSectionTitles[container->GetParticleIndexBase()];
-
-                if (!container->IsEnabled()) {
-                    header->setVisible(false);
-                    continue;
-                }
-
-                header->setVisible(true);
-                header->setPosition({10.0f, currentYPos - 5.0f});
-                currentYPos -= 10.0f;
-                numPlacedInSection = 0;
-                col = 0;
-
-                for (const auto* def: allDefs) {
-                    if (!def->IsEnabled()) continue;
-
-                    auto* cell = this->m_scrollContentMenu->getChildByTag(def->GetAbsoluteParticleIndex());
-                    if (!cell) continue;
-
-                    placeEmoteCell(cell, currentYPos, col, numPlacedInSection, maxCols);
-                }
-
-                endSection(currentYPos, col, numPlacedInSection);
-            }
+        if (showRecents) {
+            recentsLabel->setPosition({10.0f, info.currentYPos - 5.0f});
+            info.currentYPos -= kNewlineYGap;
         }
 
+        for (auto* recent: this->m_recentEmoteButtons) {
+            recent->setVisible(showRecents);
+
+            if (showRecents)
+                placeEmoteCell(recent, info);
+        }
+
+        if (showRecents)
+            endEmoteSection(info);
 
 
-        this->m_fields->noSearchResultsLabel->setVisible(totalPlaced == 0);
-        this->m_scrollContentLayer->setContentHeight(5.0f - currentYPos);
+        //now we place according to search or not.
+        if (isSearching)
+            this->layoutEmotesWithSearch(info);
+        else
+            this->layoutEmotesWithoutSearch(info);
     }
 
     //reimplementation of what's in the binary except we typecheck in the iteration
@@ -326,5 +269,126 @@ class $modify(EmotePickerPopup) {
         this->m_allowDraggingAnywhere = icon->boundingBox().containsPoint(localSpace);
 
         return EmotePickerPopup::ccTouchBegan(touch, event);
+    }
+
+    //end of hooks
+
+
+
+
+
+
+    void layoutEmotesWithSearch(EmotePlacementInfo& placementInfo) {
+        uint32_t totalPlaced = 0;
+
+        //vanilla emotes matching query.
+        const auto matchingVanillaIndices = BetterEmotePicker::Search::GetEmotesMatchingSearch(this->m_fields->searchQuery);
+
+        for (const auto matchingIndex: matchingVanillaIndices) {
+            const EmoteDef* def = EmoteSprite::defAtIndex(matchingIndex);
+            if (!def || !def->m_name) continue;
+
+            if (auto* cell = this->m_scrollContentMenu->getChildByTag(matchingIndex)) {
+                placeEmoteCell(cell, placementInfo);
+                totalPlaced++;
+            }
+        }
+
+
+
+        //custom emotes matching query.
+        if (!placementInfo.handleCustomEmotes) {
+            endEmoteSection(placementInfo);
+            this->m_fields->noSearchResultsLabel->setVisible(totalPlaced == 0);
+            this->m_scrollContentLayer->setContentHeight(5.0f - placementInfo.currentYPos);
+
+            return;
+        }
+
+        for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
+            if (!container->IsEnabled()) continue;
+
+            for (const auto* def: container->GetAllCustomEmoteDefs()) {
+                if (!def->IsEnabled()) continue;
+
+                const std::string_view name = def->GetEmoteDef()->m_name;
+                auto* cell = this->m_scrollContentMenu->getChildByTag(def->GetAbsoluteParticleIndex());
+
+                if (cell && name.find(this->m_fields->searchQuery) != std::string_view::npos) { //matches search.
+                    placeEmoteCell(cell, placementInfo);
+                    totalPlaced++;
+                } else if (cell)
+                    cell->setVisible(false);
+            }
+        }
+
+        endEmoteSection(placementInfo);
+        this->m_fields->noSearchResultsLabel->setVisible(totalPlaced == 0);
+        this->m_scrollContentLayer->setContentHeight(5.0f - placementInfo.currentYPos);
+    }
+
+    void layoutEmotesWithoutSearch(EmotePlacementInfo& placementInfo) {
+        this->m_fields->noSearchResultsLabel->setVisible(false);
+        uint32_t totalPlaced = 0;
+
+        for (auto i = 0; i < EmoteSprite::defCount(); ++i) { //vanilla emotes
+            EmoteDef* def = EmoteSprite::defAtIndex(i);
+            if (def->m_isAlias) continue;
+
+            if (!def->m_name) { //section terminator.
+                endEmoteSection(placementInfo);
+                placementInfo.col = 0;
+                placementInfo.numPlacedInSection = 0;
+
+                //header for next section.
+                auto* nextHeader = this->m_fields->vanillaSectionTitles[placementInfo.sectionIndex++];
+                nextHeader->setPosition({10.0f, placementInfo.currentYPos - 5.0f});
+                nextHeader->setVisible(true);
+                placementInfo.currentYPos -= kNewlineYGap;
+
+                continue;
+            }
+
+            auto* cell = this->m_scrollContentMenu->getChildByTag(i);
+            if (!cell) continue;
+
+            placeEmoteCell(cell, placementInfo);
+            totalPlaced++;
+        }
+
+        endEmoteSection(placementInfo);
+
+        //custom emotes.
+        if (!placementInfo.handleCustomEmotes) return;
+
+        for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
+            const auto& allDefs = container->GetAllCustomEmoteDefs();
+            if (allDefs.empty()) continue;
+
+            auto* header = this->m_fields->customSectionTitles[container->GetParticleIndexBase()];
+            if (!container->IsEnabled()) {
+                header->setVisible(false);
+                continue;
+            }
+
+            header->setVisible(true);
+            header->setPosition({10.0f, placementInfo.currentYPos - 5.0f});
+            placementInfo.numPlacedInSection = 0;
+            placementInfo.col = 0;
+            placementInfo.currentYPos -= kNewlineYGap;
+
+            for (const auto* def: allDefs) {
+                if (!def->IsEnabled()) continue;
+
+                auto* cell = this->m_scrollContentMenu->getChildByTag(def->GetAbsoluteParticleIndex());
+                if (!cell) continue;
+
+                placeEmoteCell(cell, placementInfo);
+            }
+
+            endEmoteSection(placementInfo);
+        }
+
+        this->m_scrollContentLayer->setContentHeight(5.0f - placementInfo.currentYPos);
     }
 };
