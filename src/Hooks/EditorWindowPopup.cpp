@@ -49,9 +49,30 @@ class $modify(EditorWindowPopup) {
             this->m_windowHeight - 34.0f
         });
 
-        //ugly af but i cant do a direct static_cast sadly
-        static_cast<EmotePickerPopup*>(static_cast<EditorWindowPopup*>(this))->layoutEmoteGrid();
+        reinterpret_cast<EmotePickerPopup*>(this)->layoutEmoteGrid();
         placeSearchBar(this);
         placeDragger(this);
     }
+
+
+
+
+    #ifdef GEODE_IS_MACOS
+    //so the override in EmotePickerPopup doesnt work on mac because
+    //instead of emitting a thunk it emitted an entirely new copy
+    //of the function for the secondary vtable entry. With `this` adjustments built in.
+    //Thanks, apple clang. Additionally, using this hook for all platforms
+    //breaks dragging for all platforms BUT macOS. you can probably see my frustration.
+    bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
+        if (!this->m_isEmotePicker) return EditorWindowPopup::ccTouchBegan(touch, event);
+
+        auto* icon = this->m_mainLayer->getChildByID("dragger-icon"_spr);
+        if (!icon) return EditorWindowPopup::ccTouchBegan(touch, event);
+
+        auto localSpace = icon->getParent()->convertToNodeSpace(touch->getLocation());
+        this->m_allowDraggingAnywhere = icon->boundingBox().containsPoint(localSpace);
+
+        return EditorWindowPopup::ccTouchBegan(touch, event);
+    }
+    #endif
 };

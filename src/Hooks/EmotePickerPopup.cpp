@@ -259,17 +259,20 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
         }
     }
 
+
+    #ifndef GEODE_IS_MACOS
     //allows dragging inside the dragger label without having to mess with that class
     bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
-        if (!this->m_isEmotePicker) //yeah the virtual is in EditorWindowPopup but casting there is pain soooo
+        if (!this->m_isEmotePicker) //hooking this in EditorWindowPopup doesnt work for every platform but mac. yay.
             return EmotePickerPopup::ccTouchBegan(touch, event);
 
-        auto icon = this->m_fields->draggerIcon;
-        auto localSpace = icon->getParent()->convertToNodeSpace(touch->getLocation());
+        auto* icon = this->m_fields->draggerIcon;
+        const auto localSpace = icon->getParent()->convertToNodeSpace(touch->getLocation());
         this->m_allowDraggingAnywhere = icon->boundingBox().containsPoint(localSpace);
 
         return EmotePickerPopup::ccTouchBegan(touch, event);
     }
+    #endif
 
     //end of hooks
 

@@ -1,3 +1,6 @@
+## v1.0.4
+- Fixed a macOS-specific bug where dragging the dragger icon did not move the window
+
 ## v1.0.3
 - Intel Mac support (+ some internal refactoring)
 
