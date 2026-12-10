@@ -362,7 +362,10 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
         endEmoteSection(placementInfo);
 
         //custom emotes.
-        if (!placementInfo.handleCustomEmotes) return;
+        if (!placementInfo.handleCustomEmotes) {
+            this->m_scrollContentLayer->setContentHeight(5.0f - placementInfo.currentYPos);
+            return;
+        };
 
         for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
             const auto& allDefs = container->GetAllCustomEmoteDefs();

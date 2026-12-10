@@ -1,3 +1,6 @@
+## v1.0.5
+- Fixed a scrolling issue when Custom Emotes API was not loaded
+
 ## v1.0.4
 - Fixed a macOS-specific bug where dragging the dragger icon did not move the window
 
