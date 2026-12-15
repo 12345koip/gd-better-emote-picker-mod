@@ -1,3 +1,6 @@
+## v1.1.5
+- Two customization settings to change the background opacity and scrollbar opacity
+
 ## v1.0.5
 - Fixed a scrolling issue when Custom Emotes API was not loaded
 

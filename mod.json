@@ -8,7 +8,7 @@
 	},
 	"id": "kx_.better-emote-picker",
 	"name": "Better Emote Picker",
-	"version": "v1.0.5",
+	"version": "v1.1.5",
 	"developer": "kx_",
 	"description": "Improves the built-in emote picker popup",
 	"dependencies": {
@@ -24,5 +24,26 @@
     "tags": ["offline", "enhancement", "interface"],
     "links": {
         "source": "https://www.github.com/12345koip/gd-better-emote-picker-mod"
+    },
+
+
+    "settings": {
+        "bg-opacity": {
+            "name": "Background Opacity",
+            "description": "Controls the opacity (opposite of transparency) of the emote picker's background.",
+            "type": "int",
+            "min": 0,
+            "max": 255,
+            "default": 200,
+            "requires-restart": true
+        },
+
+        "hide-scrollbar": {
+            "name": "Hide Scrollbar",
+            "description": "Controls whether or not the scrollbar for the emote picker should be hidden.",
+            "type": "bool",
+            "default": false,
+            "requires-restart": true
+        }
     }
 }

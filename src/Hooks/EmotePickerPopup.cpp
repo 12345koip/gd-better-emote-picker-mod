@@ -84,6 +84,13 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
         if (!EmotePickerPopup::init(input, position, maxEmotes, maxLength))
             return false;
 
+        //customisation settings
+        const auto bgOpacity = Mod::get()->getSettingValue<int>("bg-opacity");
+        const auto doHideScrollbar = Mod::get()->getSettingValue<bool>("hide-scrollbar");
+
+        //scrollbar
+        this->m_scrollContentLayer->setThumbOpacity(doHideScrollbar? 0: 100);
+
         //section headers
         uint32_t i = 0;
         for (const auto header: kHeaderNames) {
@@ -142,7 +149,7 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
         newBg->setContentSize(oldBg->getContentSize());
         newBg->setPosition(oldBg->getPosition());
         newBg->setZOrder(oldBg->getZOrder());
-        newBg->setOpacity(oldBg->getOpacity());
+        newBg->setOpacity(bgOpacity);
 
         this->m_mainLayer->addChild(newBg);
         oldBg->removeFromParent();
