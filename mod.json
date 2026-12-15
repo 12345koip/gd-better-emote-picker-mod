@@ -34,16 +34,14 @@
             "type": "int",
             "min": 0,
             "max": 255,
-            "default": 200,
-            "requires-restart": true
+            "default": 200
         },
 
         "hide-scrollbar": {
             "name": "Hide Scrollbar",
             "description": "Controls whether or not the scrollbar for the emote picker should be hidden.",
             "type": "bool",
-            "default": false,
-            "requires-restart": true
+            "default": false
         }
     }
 }
