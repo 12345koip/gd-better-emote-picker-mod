@@ -316,11 +316,8 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
         }
 
         for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
-            if (!container->IsEnabled()) continue;
 
             for (const auto* def: container->GetAllCustomEmoteDefs()) {
-                if (!def->IsEnabled()) continue;
-
                 const std::string_view name = def->GetEmoteDef()->m_name;
                 auto* cell = this->m_scrollContentMenu->getChildByTag(def->GetAbsoluteParticleIndex());
 
@@ -379,11 +376,6 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
             if (allDefs.empty()) continue;
 
             auto* header = this->m_fields->customSectionTitles[container->GetParticleIndexBase()];
-            if (!container->IsEnabled()) {
-                header->setVisible(false);
-                continue;
-            }
-
             header->setVisible(true);
             header->setPosition({10.0f, placementInfo.currentYPos - 5.0f});
             placementInfo.numPlacedInSection = 0;
@@ -391,8 +383,6 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
             placementInfo.currentYPos -= kNewlineYGap;
 
             for (const auto* def: allDefs) {
-                if (!def->IsEnabled()) continue;
-
                 auto* cell = this->m_scrollContentMenu->getChildByTag(def->GetAbsoluteParticleIndex());
                 if (!cell) continue;
 

@@ -1,3 +1,6 @@
+## v1.1.6
+- Removed custom emotes enabled checks for compatibility with Custom Emotes API
+
 ## v1.1.5
 - Two customization settings to change the background opacity and scrollbar opacity
 

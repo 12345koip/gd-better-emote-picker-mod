@@ -8,13 +8,13 @@
 	},
 	"id": "kx_.better-emote-picker",
 	"name": "Better Emote Picker",
-	"version": "v1.1.5",
+	"version": "v1.1.6",
 	"developer": "kx_",
 	"description": "Improves the built-in emote picker popup",
 	"dependencies": {
         "geode.node-ids": ">=1.23.3",
         "kx_.custom-emotes-api": {
-            "version": ">=1.0.1",
+            "version": ">=2.0.1",
             "required": false
         }
     },
