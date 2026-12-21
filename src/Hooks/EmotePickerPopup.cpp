@@ -1,6 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EmotePickerPopup.hpp>
-#include <kx_.custom-emotes-api/ExtendedCompatability.hpp>
+#include <kx_.custom-emotes-api/ExtendedCompatibility.hpp>
 #include <ranges>
 #include "../Search/Search.hpp"
 
@@ -106,7 +106,7 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
 
         //custom emotes.
         if (Loader::get()->isModLoaded("kx_.custom-emotes-api")) {
-            for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
+            for (const auto& container: CustomEmotes::ExtendedCompatibility::GetAllCustomEmoteContainers()) {
                 const auto name = container->GetName();
 
                 auto label = geode::Label::create(name.data(), "goldFont.fnt");
@@ -206,7 +206,7 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
 
         if (info.handleCustomEmotes) { //custom
             for (auto* child: this->m_scrollContentMenu->getChildrenExt()) {
-                if (child->getTag() < CustomEmotes::ExtendedCompatability::GetInitialContainerBaseIndex()) continue;
+                if (child->getTag() < CustomEmotes::ExtendedCompatibility::GetInitialContainerBaseIndex()) continue;
                 child->setVisible(false);
             }
         }
@@ -315,7 +315,7 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
             return;
         }
 
-        for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
+        for (const auto& container: CustomEmotes::ExtendedCompatibility::GetAllCustomEmoteContainers()) {
 
             for (const auto* def: container->GetAllCustomEmoteDefs()) {
                 const std::string_view name = def->GetEmoteDef()->m_name;
@@ -371,7 +371,7 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
             return;
         };
 
-        for (const auto& container: CustomEmotes::ExtendedCompatability::GetAllCustomEmoteContainers()) {
+        for (const auto& container: CustomEmotes::ExtendedCompatibility::GetAllCustomEmoteContainers()) {
             const auto& allDefs = container->GetAllCustomEmoteDefs();
             if (allDefs.empty()) continue;
 

@@ -1,7 +1,7 @@
 #include "Search.hpp"
 #include "EmoteTags.hpp"
 #include <Geode/Geode.hpp>
-#include <kx_.custom-emotes-api/ExtendedCompatability.hpp>
+#include <kx_.custom-emotes-api/ExtendedCompatibility.hpp>
 
 using namespace geode::prelude;
 using namespace BetterEmotePicker;
