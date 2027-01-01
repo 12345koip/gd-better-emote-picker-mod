@@ -156,6 +156,7 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
         this->m_background = newBg;
 
         //retexture close button
+        //cant even change the fucking animation because this is a PLAIN CCSprite.
         const auto cache = CCSpriteFrameCache::sharedSpriteFrameCache();
         if (const auto frame = cache->spriteFrameByName("GJ_closeBtn_001.png")) {
             this->m_closeSprite->setDisplayFrame(frame);
@@ -173,7 +174,7 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
 
         this->m_mainLayer->addChild(searchBar, this->m_scrollContentLayer->getZOrder());
 
-        //un-screw (not unscrew) mobile platforms
+        //un-screw (not unscrew) mobile platforms (positioning sucks)
         const auto screenSize = CCDirector::sharedDirector()->getWinSize();
         const auto availableHeight = std::max(this->m_minHeight, screenSize.height - 48.0f);
         const auto maxHeight = std::min(this->m_maxHeight, availableHeight);
@@ -291,42 +292,16 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
     void layoutEmotesWithSearch(EmotePlacementInfo& placementInfo) {
         uint32_t totalPlaced = 0;
 
-        //vanilla emotes matching query.
-        const auto matchingVanillaIndices = BetterEmotePicker::Search::GetEmotesMatchingSearch(this->m_fields->searchQuery);
+        //emotes matching the query by name and/or search tag
+        const auto matchingIndices = BetterEmotePicker::Search::GetEmotesMatchingSearch(this->m_fields->searchQuery, placementInfo.handleCustomEmotes);
+        log::debug("{} matching indices", matchingIndices.size());
 
-        for (const auto matchingIndex: matchingVanillaIndices) {
-            const EmoteDef* def = EmoteSprite::defAtIndex(matchingIndex);
-            if (!def || !def->m_name) continue;
-
+        for (const int matchingIndex: matchingIndices) {
             if (auto* cell = this->m_scrollContentMenu->getChildByTag(matchingIndex)) {
                 placeEmoteCell(cell, placementInfo);
                 totalPlaced++;
-            }
-        }
-
-
-
-        //custom emotes matching query.
-        if (!placementInfo.handleCustomEmotes) {
-            endEmoteSection(placementInfo);
-            this->m_fields->noSearchResultsLabel->setVisible(totalPlaced == 0);
-            this->m_scrollContentLayer->setContentHeight(5.0f - placementInfo.currentYPos);
-
-            return;
-        }
-
-        for (const auto& container: CustomEmotes::ExtendedCompatibility::GetAllCustomEmoteContainers()) {
-
-            for (const auto* def: container->GetAllCustomEmoteDefs()) {
-                const std::string_view name = def->GetEmoteDef()->m_name;
-                auto* cell = this->m_scrollContentMenu->getChildByTag(def->GetAbsoluteParticleIndex());
-
-                if (cell && name.find(this->m_fields->searchQuery) != std::string_view::npos) { //matches search.
-                    placeEmoteCell(cell, placementInfo);
-                    totalPlaced++;
-                } else if (cell)
-                    cell->setVisible(false);
-            }
+            } else
+                log::debug("cell for index {} not found", matchingIndex);
         }
 
         endEmoteSection(placementInfo);

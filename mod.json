@@ -8,7 +8,7 @@
 	},
 	"id": "kx_.better-emote-picker",
 	"name": "Better Emote Picker",
-	"version": "v1.1.6",
+	"version": "v1.2.0",
 	"developer": "kx_",
 	"description": "Improves the built-in emote picker popup",
 	"dependencies": {
@@ -18,6 +18,10 @@
             "required": false
         }
     },
+    "api": {
+      "include": ["include/*"]
+    },
+    "early-load": true,
     "resources": {
         "sprites": ["resources/sprites/dragger.png"]
     },
