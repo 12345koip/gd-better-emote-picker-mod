@@ -1,6 +1,7 @@
 ## v1.2.0
 - Added API for other mods to add custom search tags for their custom emotes
 - Improved search scope
+- Search optimizations
 
 ## v1.1.6
 - Removed custom emotes enabled checks for compatibility with Custom Emotes API
