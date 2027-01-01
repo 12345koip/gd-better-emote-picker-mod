@@ -294,7 +294,6 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
 
         //emotes matching the query by name and/or search tag
         const auto matchingIndices = BetterEmotePicker::Search::GetEmotesMatchingSearch(this->m_fields->searchQuery, placementInfo.handleCustomEmotes);
-        log::debug("{} matching indices for {}", matchingIndices.size(), this->m_fields->searchQuery);
 
         for (const int matchingIndex: matchingIndices) {
             if (auto* cell = this->m_scrollContentMenu->getChildByTag(matchingIndex)) {

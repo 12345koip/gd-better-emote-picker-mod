@@ -11,14 +11,20 @@ using namespace BetterEmotePicker::API::Internal;
 
 //cached vanilla emote defs map without section terminators
 //also avoids going through EmoteSprite every time which is nice if theres an expensive hook :D
-static std::vector<std::pair<std::string_view, int>>& GetCleanedVanillaMap() {
-    static std::vector<std::pair<std::string_view, int>> v {};
+static const std::vector<std::pair<std::string_view, int>>& GetCleanedVanillaMap() {
+    static const auto v = [] { //easiest way to make it only populate once imo
+        std::vector<std::pair<std::string_view, int>> result;
+        result.reserve(EmoteSprite::defCount());
 
-    for (int i = 0; i < EmoteSprite::defCount(); ++i) {
-        const auto* def = EmoteSprite::defAtIndex(i);
-        if (def && def->m_name)
-            v.emplace_back(def->m_name, def->m_particleIndex);
-    }
+        for (int i = 0; i < EmoteSprite::defCount(); ++i) {
+            const auto* def = EmoteSprite::defAtIndex(i);
+
+            if (def && def->m_name)
+                result.emplace_back(def->m_name, i);
+        }
+
+        return result;
+    }();
 
     return v;
 }
@@ -32,46 +38,39 @@ std::vector<int> Search::GetEmotesMatchingSearch(const std::string_view searchQu
     int maxIdSeen = -1; //max we see so we dont iter all of seen (see end of this function)
 
 
+    //fuck it we using an in-function lambda
+    const auto mark = [&](const int id) {
+        if (id < 0) return;
+
+        if (id >= seen.size()) //shouldnt take too many calls to grow to its final size even with custom emotes
+            seen.resize(id + 256, false);
+
+        seen[id] = true;
+        if (id > maxIdSeen)
+            maxIdSeen = id;
+    };
+
+
     //vanilla tags
     for (const auto& [tag, ids]: g_emoteTagsMap) {
         if (tag.find(searchQuery) == std::string::npos) continue;
 
-        for (const int id: ids) {
-            //shouldnt take too many calls to grow to the size it needs even with custom emotes
-            if (id > seen.size()) seen.resize(id + 256, false);
-
-            seen[id] = true;
-            if (id > maxIdSeen)
-                maxIdSeen = id;
-        }
+        for (const int id: ids)
+            mark(id);
     }
 
     //vanilla emotes by name
     for (const auto& [name, id]: GetCleanedVanillaMap()) {
         if (name.find(searchQuery) == std::string::npos) continue;
-
-        if (id > seen.size())
-            seen.resize(id + 256, false);
-
-
-        seen[id] = true;
-        if (id > maxIdSeen)
-            maxIdSeen = id;
+        mark(id);
     }
 
     //custom search tags
     for (const auto& [tag, ids]: CustomSearchManager::GetSingleton()->GetAllCustomSearchTagEntries()) {
         if (tag.find(searchQuery) == std::string::npos) continue;
 
-        for (const int id: ids) {
-            if (id > seen.size())
-                seen.resize(id + 256, false);
-
-
-            seen[id] = true;
-            if (id > maxIdSeen)
-                maxIdSeen = id;
-        }
+        for (const int id: ids)
+            mark(id);
     }
 
     //custom emotes by name
@@ -79,15 +78,7 @@ std::vector<int> Search::GetEmotesMatchingSearch(const std::string_view searchQu
         for (const auto* container: CustomEmotes::ExtendedCompatibility::GetAllCustomEmoteContainers()) {
             for (const auto* def: container->GetAllCustomEmoteDefs()) {
                 if (def->GetName().find(searchQuery) == std::string::npos) continue;
-                const int id = def->GetAbsoluteParticleIndex();
-
-                if (id > seen.size())
-                    seen.resize(id + 256, false);
-
-
-                seen[id] = true;
-                if (id > maxIdSeen)
-                    maxIdSeen = id;
+                mark(def->GetAbsoluteParticleIndex());
             }
         }
     }
