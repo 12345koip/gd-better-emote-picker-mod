@@ -18,7 +18,7 @@ static constexpr std::array<const char*, 8> kHeaderNames {
 };
 
 constexpr float kStartingYPos = -4.0f;
-constexpr float kCellXGap = 26.0f;
+constexpr float kCellXYGap = 26.0f;
 constexpr float kNewlineYGap = 12.0f;
 constexpr float kNewSectionYGap = 26.0f;
 
@@ -40,12 +40,12 @@ struct EmotePlacementInfo {
 
 static void placeEmoteCell(CCNode* cell, EmotePlacementInfo& info) {
     if (info.col >= info.maxCols) {
-        info.currentYPos -= kCellXGap;
+        info.currentYPos -= kCellXYGap;
         info.col = 0;
     }
 
     cell->setVisible(true);
-    cell->setPosition({21.0f + (kCellXGap * info.col), info.currentYPos - (kCellXGap / 2)});
+    cell->setPosition({21.0f + (kCellXYGap * info.col), info.currentYPos - (kCellXYGap / 2)});
 
     info.col++;
     info.numPlacedInSection++;
@@ -106,7 +106,7 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
 
         //custom emotes.
         if (Loader::get()->isModLoaded("kx_.custom-emotes-api")) {
-            for (const auto& container: CustomEmotes::ExtendedCompatibility::GetAllCustomEmoteContainers()) {
+            for (const auto* container: CustomEmotes::ExtendedCompatibility::GetAllCustomEmoteContainers()) {
                 const auto name = container->GetName();
 
                 auto label = geode::Label::create(name.data(), "goldFont.fnt");
@@ -162,6 +162,8 @@ class $modify(BetterEmotePickerPopup, EmotePickerPopup) {
             this->m_closeSprite->setDisplayFrame(frame);
             this->m_closeSprite->setScale(0.7f);
         }
+
+
 
         //search bar
         auto searchBar = TextInput::create(this->m_windowWidth - 35.0f, "Search...");

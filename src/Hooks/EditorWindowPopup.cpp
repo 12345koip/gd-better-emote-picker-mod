@@ -27,7 +27,15 @@ static void placeDragger(const EditorWindowPopup* popup) {
     });
 }
 
-class $modify(EditorWindowPopup) {
+
+
+
+class $modify(ModifiedEditorWindowPopup, EditorWindowPopup) {
+    struct Fields {
+        float baseScale = 0.7f; //leaving this here in case i ever need to change it (ik its hardcoded)
+        bool shownPressed = false;
+    };
+
     void layoutWindow() {
         EditorWindowPopup::layoutWindow();
         if (!this->m_isEmotePicker) return;
@@ -54,7 +62,34 @@ class $modify(EditorWindowPopup) {
         placeDragger(this);
     }
 
+    bool beginTouch(CCTouch* touch, CCEvent* event) {
+        if (!this->m_isEmotePicker) return EditorWindowPopup::beginTouch(touch, event);
 
+        const auto ret = EditorWindowPopup::beginTouch(touch, event);
+        this->setCloseVisual(this->m_closeButtonTouch);
+        return ret;
+    }
+
+    void ccTouchMoved(CCTouch* touch, CCEvent* event) {
+        EditorWindowPopup::ccTouchMoved(touch, event);
+
+        if (this->m_isEmotePicker)
+            this->setCloseVisual(this->m_closeButtonTouch && this->isInCloseButton(touch->getLocation()));
+    }
+
+    void ccTouchEnded(CCTouch* touch, CCEvent* event) {
+        EditorWindowPopup::ccTouchEnded(touch, event);
+
+        if (this->m_isEmotePicker)
+            this->setCloseVisual(false);
+    }
+
+    void ccTouchCancelled(CCTouch* touch, CCEvent* event) {
+        EditorWindowPopup::ccTouchCancelled(touch, event);
+
+        if (this->m_isEmotePicker)
+            this->setCloseVisual(false);
+    }
 
 
     #ifdef GEODE_IS_MACOS
@@ -75,4 +110,32 @@ class $modify(EditorWindowPopup) {
         return EditorWindowPopup::ccTouchBegan(touch, event);
     }
     #endif
+
+
+
+
+
+
+
+
+
+
+    void setCloseVisual(const bool pressed) {
+        if (!this->m_closeSprite) return;
+        this->m_closeSprite->setOpacity(255);
+        auto* fields = this->m_fields.self();
+
+        if (pressed == fields->shownPressed) return;
+        fields->shownPressed = pressed;
+
+        this->m_closeSprite->stopActionByTag(0);
+        auto scale = CCScaleTo::create(
+            pressed? 0.3f: 0.4f,
+            pressed? fields->baseScale * 1.26f: fields->baseScale
+        );
+
+        const auto anim = CCEaseBounceOut::create(scale);
+        anim->setTag(0);
+        this->m_closeSprite->runAction(anim);
+    }
 };
